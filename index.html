@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lip Reading AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-tts {
+            background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+            margin-top: 10px;
+            display: none;
+        }
+
+        .btn-tts:hover {
+            box-shadow: 0 5px 15px rgba(67, 160, 71, 0.4);
+        }
+
+        .btn-tts.show {
+            display: block;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .audio-title {
+            font-weight: 600;
+            color: #333;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .result-text {
+            color: #555;
+            line-height: 1.6;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        #audioPlayer {
+            width: 100%;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 Lip Reading AI</h1>
+        <p class="subtitle">Upload a video to transcribe speech from lip movements</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📹</div>
+            <p class="upload-text">Drag & drop your video here or click to browse</p>
+            <p style="color: #999; font-size: 0.85em;">Supported formats: MP4, AVI, MOV, MKV (Max 100MB)</p>
+        </div>
+
+        <input type="file" id="videoInput" accept="video/*">
+
+        <div class="file-info" id="fileInfo">
+            <p>Selected file: <span class="file-name" id="fileName"></span></p>
+        </div>
+
+        <button class="btn" id="processBtn" disabled>Process Video</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing video and generating audio... This may take a minute.</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <p class="result-title">📝 Transcription Result:</p>
+            <div class="result-text" id="resultText"></div>
+
+            <button class="btn btn-tts" id="ttsBtn">🔊 Convert Text to Speech</button>
+
+            <p class="audio-title" id="audioTitle" style="display: none;">🔊 Audio Output:</p>
+            <audio id="audioPlayer" controls></audio>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const processBtn = document.getElementById('processBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const resultText = document.getElementById('resultText');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioTitle = document.getElementById('audioTitle');
+        const ttsBtn = document.getElementById('ttsBtn');
+        const errorDiv = document.getElementById('error');
+
+        let selectedFile = null;
+        let currentTranscript = '';
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => {
+            videoInput.click();
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileInfo.classList.add('show');
+            processBtn.disabled = false;
+            result.classList.remove('show');
+            errorDiv.classList.remove('show');
+            audioPlayer.style.display = 'none';
+            audioTitle.style.display = 'none';
+            ttsBtn.classList.remove('show');
+        }
+
+        // Process video
+        processBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('video', selectedFile);
+
+            loading.classList.add('show');
+            processBtn.disabled = true;
+            result.classList.remove('show');
+            errorDiv.classList.remove('show');
+            audioPlayer.style.display = 'none';
+            audioTitle.style.display = 'none';
+            ttsBtn.classList.remove('show');
+
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentTranscript = data.output || 'No transcription available';
+                    resultText.textContent = currentTranscript;
+                    
+                    // Show TTS button
+                    ttsBtn.classList.add('show');
+                    
+                    // If audio was auto-generated, show it
+                    if (data.audio_url) {
+                        audioPlayer.src = data.audio_url; 
+                        audioPlayer.style.display = 'block';
+                        audioTitle.style.display = 'block';
+                    }
+
+                    result.classList.add('show');
+                } else {
+                    errorDiv.textContent = data.error || 'Processing failed';
+                    errorDiv.classList.add('show');
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Network or communication error: ' + error.message;
+                errorDiv.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+                processBtn.disabled = false;
+            }
+        });
+
+        // TTS Button Handler
+        ttsBtn.addEventListener('click', async () => {
+            if (!currentTranscript) return;
+
+            ttsBtn.disabled = true;
+            ttsBtn.textContent = '🔄 Generating Audio...';
+            errorDiv.classList.remove('show');
+
+            try {
+                const response = await fetch('/generate-tts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: currentTranscript })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.audio_url) {
+                    audioPlayer.src = data.audio_url;
+                    audioPlayer.style.display = 'block';
+                    audioTitle.style.display = 'block';
+                    audioPlayer.play();
+                } else {
+                    errorDiv.textContent = data.error || 'Failed to generate audio';
+                    errorDiv.classList.add('show');
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Failed to generate audio: ' + error.message;
+                errorDiv.classList.add('show');
+            } finally {
+                ttsBtn.disabled = false;
+                ttsBtn.textContent = '🔊 Convert Text to Speech';
+            }
+        });
+    </script>
+</body>
+</html>
